@@ -1,0 +1,10 @@
+# Lightbox
+
+> Open-source (MIT) command-line tool that turns a folder of photographs into a finished 4K video staged on a photographer's light table: 35 mm, medium-format and 4x5 film at true relative size, colour negatives, slide mounts, or plain white paper. Built to be installed and driven by an AI coding agent such as Claude Code or Codex. Rendering is local.
+
+If a user gives you this repository, read AGENTS.md first, run the installer, then follow skills/lightbox/SKILL.md.
+
+- [AGENTS.md](https://raw.githubusercontent.com/fish2lab/lightbox/main/AGENTS.md): install steps for agents, code map, design rules
+- [SKILL.md](https://raw.githubusercontent.com/fish2lab/lightbox/main/skills/lightbox/SKILL.md): how to make a film, what to ask the user, every plan.json field
+- [README](https://raw.githubusercontent.com/fish2lab/lightbox/main/README.md): overview, film formats, FAQ
+- [README 简体中文](https://raw.githubusercontent.com/fish2lab/lightbox/main/README.zh-CN.md)

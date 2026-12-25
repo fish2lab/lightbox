@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.DS_Store
+out/
+# personal photos and reference films never enter the repo
+/setA/
+/setB/
+*.mp4
+!docs/*.mp4
