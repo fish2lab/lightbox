@@ -168,9 +168,12 @@ def cmd_invert(a):
 
 def cmd_doctor(a):
     print(f'ffmpeg   {R.ffmpeg()}\nencoder  {R.encoder()[0]}')
-    from .gpu import _context
     try:
-        print(f"renderer {_context()[0].info['GL_RENDERER']}")
+        from . import gpu
+        name = gpu.probe()
+        print(f'renderer {name}')
+        if R.encoder()[0] == 'h264_nvenc' and 'nvidia' not in name.lower():
+            print(f'         {gpu.idle_nvidia()}')
     except Exception as e:
         print(f'renderer CPU, slower ({e})')
     print(f'faces    {len(SC._faces(np.zeros((320, 320, 3), np.uint8)))} in a black square (0 is right)')

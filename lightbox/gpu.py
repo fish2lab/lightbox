@@ -5,9 +5,10 @@
 
 Only 12 MB a 4K frame crosses back to the CPU, already in the encoder's own format.
 """
+import sys
 from collections import OrderedDict
 from concurrent.futures import ProcessPoolExecutor
-from functools import lru_cache
+from functools import lru_cache, partial
 from multiprocessing import get_context
 
 import numpy as np
@@ -67,7 +68,7 @@ TRILINEAR = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinea
 AHEAD = (0, 1.5, 3, 4.5, 6, 8)      # seconds of film; a hold renders in a fraction of the second that decoding 100 MP takes
 GRAZING = skia.SamplingOptions.Aniso(8)
 THUMB = 1280
-MSAA = 4                         # without it Skia rasterises every perforated outline on the CPU and uploads a mask
+MSAA = 4                         # where Skia allows it; without it Skia rasterises every perforated outline on the CPU and uploads a mask
 
 
 def _decode(path, side, scan):
@@ -149,17 +150,38 @@ def _context():
     return gl, ctx
 
 
+def _target(ctx, w, h, color, samples=0):
+    """Skia refuses multisampling on every Intel GPU, on purpose; its own antialiasing on that GPU still beats leaving it."""
+    for n in dict.fromkeys((samples, 0)):
+        s = skia.Surface.MakeRenderTarget(ctx, skia.Budgeted.kNo, skia.ImageInfo.Make(w, h, color, skia.kPremul_AlphaType), n)
+        if s is not None:
+            return s
+    raise RuntimeError(f'no {color} surface')
+
+
+def probe():
+    """The name of the GPU that will draw, once it has given up the surfaces a film needs: a context alone proves little."""
+    gl, ctx = _context()
+    for color, samples in ((skia.kRGBA_8888_ColorType, MSAA), (skia.kRGBA_F16_ColorType, 0)):
+        _target(ctx, 64, 64, color, samples)
+    return f"{gl.info['GL_RENDERER']} ({gl.info['GL_VENDOR']})"
+
+
+def idle_nvidia():
+    """On a laptop with two GPUs the driver picks one by executable, and nothing Python can call changes its mind."""
+    if sys.platform == 'win32':
+        exe = getattr(sys, '_base_executable', None) or sys.executable      # the one in .venv only launches this one
+        return f'the NVIDIA GPU only encodes. To draw on it too: NVIDIA Control Panel > Manage 3D settings > Program Settings, add {exe}, choose "High-performance NVIDIA processor"'
+    return 'the NVIDIA GPU only encodes. To draw on it too, set __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia'
+
+
 class Gpu:
     def __init__(self, film, folder):
         self.gl, self.ctx = _context()
         self.film = film
         W, H = film.W, film.H
 
-        def target(w, h, color, samples=0):
-            s = skia.Surface.MakeRenderTarget(self.ctx, skia.Budgeted.kNo, skia.ImageInfo.Make(w, h, color, skia.kPremul_AlphaType), samples)
-            if s is None:
-                raise RuntimeError(f'no {color} surface')
-            return s
+        target = partial(_target, self.ctx)
         self.one = target(W, H, skia.kRGBA_8888_ColorType, MSAA)
         self.sum, self.sharp = target(W, H, skia.kRGBA_F16_ColorType), target(W, H, skia.kRGBA_F16_ColorType)
         self.one2, self.sum2 = target(W // 2, H // 2, skia.kRGBA_8888_ColorType, MSAA), target(W // 2, H // 2, skia.kRGBA_F16_ColorType)

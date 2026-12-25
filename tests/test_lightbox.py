@@ -292,3 +292,19 @@ def test_captions_are_legible_in_every_shot(tmp_path, monkeypatch, either, do):
         f, args, _, photos = cli._open(out / 'plan.json', 720)
         got.append(R.rgb(f, args, photos, [int((f.duration - 2.2) * f.fps)])[0].astype(int))
     assert np.abs(got[0] - got[1]).max() > 110
+
+
+@pytest.mark.parametrize('refused', ['multisampling', 'everything'])
+def test_a_gpu_is_left_only_when_it_gives_no_surface_at_all(monkeypatch, refused):
+    """Skia refuses multisampling on Intel; that alone once sent whole films to the CPU."""
+    import skia
+    from lightbox import gpu
+
+    def make(ctx, budgeted, info, samples=0):
+        return None if samples or refused == 'everything' else 'surface'
+    monkeypatch.setattr(skia.Surface, 'MakeRenderTarget', make)
+    if refused == 'everything':
+        with pytest.raises(RuntimeError):
+            gpu._target(None, 8, 8, skia.kRGBA_8888_ColorType, gpu.MSAA)
+    else:
+        assert gpu._target(None, 8, 8, skia.kRGBA_8888_ColorType, gpu.MSAA) == 'surface'

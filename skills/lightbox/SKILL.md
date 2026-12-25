@@ -112,4 +112,4 @@ One frame per file. A folder that is mostly orange scans is recognised, inverted
 
 ## When something is wrong
 
-`lightbox doctor` checks the installation. Too slow or out of memory: `--size 1080`. The previous plan is kept as `plan.previous.json` when you run `look` again.
+`lightbox doctor` checks the installation; on a laptop with two GPUs it also says when the NVIDIA one sits idle, and what to set. Too slow or out of memory: `--size 1080`. The previous plan is kept as `plan.previous.json` when you run `look` again.
